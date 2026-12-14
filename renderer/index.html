@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>观鸟手账 BirdJournal</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="china_map.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">🐦</div>
+      <div>
+        <div class="brand-name">观鸟手账</div>
+        <div class="brand-sub">BirdJournal</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-page="library">📒 我的名录</button>
+      <button class="nav-item" data-page="recognize">📷 拍照识别</button>
+      <button class="nav-item" data-page="review">🧠 复习中心</button>
+      <button class="nav-item" data-page="discover">✨ 发现相似种</button>
+      <button class="nav-item" data-page="stats">📊 统计地图</button>
+      <button class="nav-item" data-page="timeline">📖 观鸟年鉴</button>
+      <button class="nav-item" data-page="manage">⚙️ 数据管理</button>
+    </nav>
+    <div class="sidebar-foot">本地存储 · 隐私优先<br>v0.2.0 · 智能引擎版</div>
+  </aside>
+
+  <main class="content">
+    <!-- 名录页 -->
+    <section class="page active" id="page-library">
+      <header class="page-head">
+        <div>
+          <h1>我的鸟种名录</h1>
+          <p class="muted" id="library-summary">按科属整理的个人观鸟记录</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" id="goto-review">🧠 该复习了 <span class="badge" id="due-badge">0</span></button>
+          <button class="btn primary" id="goto-recognize">＋ 记录一只鸟</button>
+        </div>
+      </header>
+      <div id="library-empty" class="empty hidden">
+        <div class="empty-icon">🔭</div>
+        <h3>还没有记录</h3>
+        <p>先拍一只鸟试试，AI 会帮你识别鸟种。</p>
+        <button class="btn" data-goto="recognize">去拍照识别</button>
+      </div>
+      <div id="library-groups" class="species-groups"></div>
+    </section>
+
+    <!-- 识别页（核心） -->
+    <section class="page" id="page-recognize">
+      <header class="page-head">
+        <div>
+          <h1>拍照识别</h1>
+          <p class="muted">选一张照片，AI 给出候选鸟种，确认后自动入册</p>
+        </div>
+      </header>
+      <div class="recognize-layout">
+        <div class="card">
+          <h3>① 选择照片</h3>
+          <div class="upload-box" id="upload-box">
+            <div class="upload-icon">🖼️</div>
+            <p>点击下方按钮选择本地照片</p>
+            <button class="btn" id="choose-image">选择图片</button>
+            <div class="file-path" id="image-path">未选择文件</div>
+          </div>
+          <label class="field"><span>观察地点</span>
+            <select id="rec-location"><option value="">（暂不指定）</option></select>
+          </label>
+          <label class="field"><span>备注</span>
+            <input type="text" id="rec-note" placeholder="如：公园湖边，逆光">
+          </label>
+          <button class="btn primary wide" id="recognize-btn" disabled>🔍 开始识别</button>
+        </div>
+        <div class="card">
+          <h3>② 识别结果</h3>
+          <div id="rec-status" class="status hidden"></div>
+          <div id="rec-results"></div>
+          <div class="empty small hidden" id="rec-placeholder">
+            <div class="empty-icon">🐤</div>
+            <p>识别结果会显示在这里（top-3 候选）</p>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="explain-card" style="display:none">
+        <h3>③ AI 鉴别说明</h3>
+        <div id="explain-text" class="explain-text"></div>
+      </div>
+    </section>
+
+    <!-- 复习中心（遗忘曲线） -->
+    <section class="page" id="page-review">
+      <header class="page-head">
+        <div>
+          <h1>🧠 复习中心</h1>
+          <p class="muted">基于遗忘曲线（SM-2）动态排期，逾期越久、掌握度越低越优先</p>
+        </div>
+        <button class="btn" id="refresh-review">🔄 刷新</button>
+      </header>
+      <div class="review-explain card soft">
+        <span class="explain-emoji">💡</span>
+        <div>每只鸟记对一次，复习间隔就拉长；记错就归零重来。自评「记得 / 模糊 / 忘记」，引擎会自动算出下次复习时间。</div>
+      </div>
+      <div id="review-empty" class="empty hidden">
+        <div class="empty-icon">🎉</div>
+        <h3>今天没有该复习的鸟</h3>
+        <p>先去记录并自评几只鸟，引擎会按遗忘曲线给你排复习计划。</p>
+        <button class="btn" data-goto="discover">去发现相似种练练</button>
+      </div>
+      <div id="review-list" class="review-list"></div>
+    </section>
+
+    <!-- 发现相似种（多维特征相似度） -->
+    <section class="page" id="page-discover">
+      <header class="page-head">
+        <div>
+          <h1>✨ 发现相似种</h1>
+          <p class="muted">选一只你认识的鸟，AI 找出最容易混淆的相似种并讲清区别</p>
+        </div>
+      </header>
+      <label class="field" style="max-width:360px"><span>选择一只鸟</span>
+        <select id="discover-select"><option value="">请选择…</option></select>
+      </label>
+      <div id="discover-empty" class="empty small">
+        <div class="empty-icon">🔍</div>
+        <p>选一只鸟，看看它和谁最容易认错</p>
+      </div>
+      <div id="discover-results" class="similar-list"></div>
+    </section>
+
+    <!-- 统计页 -->
+    <section class="page" id="page-stats">
+      <header class="page-head">
+        <div>
+          <h1>统计与分布</h1>
+          <p class="muted">你的观鸟数据一览</p>
+        </div>
+      </header>
+      <div class="stat-cards">
+        <div class="stat-card"><div class="stat-num" id="stat-obs">0</div><div class="stat-label">观察记录</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-species">0</div><div class="stat-label">记录鸟种</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-locations">0</div><div class="stat-label">去过地点</div></div>
+      </div>
+      <div class="stats-grid">
+        <div class="card">
+          <h3>科属分布</h3>
+          <div id="family-chart" class="bar-chart"></div>
+        </div>
+        <div class="card">
+          <h3>分布地图 <span class="muted" style="font-size:11px;font-weight:400">· 离线地图，点击标记看详情</span></h3>
+          <div id="china-map" class="china-map"></div>
+          <div id="map-list" class="map-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 观鸟年鉴（时间线 + 智能文案） -->
+    <section class="page" id="page-timeline">
+      <header class="page-head">
+        <div>
+          <h1>📖 观鸟年鉴</h1>
+          <p class="muted">按时间线回顾你的观鸟之旅</p>
+        </div>
+      </header>
+      <div class="card yearbook-card">
+        <div class="yearbook-badge">年度回顾 · AI 生成</div>
+        <div id="yearbook-text" class="yearbook-text"></div>
+      </div>
+      <div id="timeline-empty" class="empty hidden">
+        <p>还没有记录，去拍一只鸟开启你的年鉴。</p>
+      </div>
+      <div id="timeline-list" class="timeline-list"></div>
+    </section>
+
+    <!-- 数据管理页 -->
+    <section class="page" id="page-manage">
+      <header class="page-head">
+        <div>
+          <h1>数据管理</h1>
+          <p class="muted">编辑观察记录、维护鸟种库与地点</p>
+        </div>
+      </header>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">观察记录 <span class="count-badge" id="manage-count">0</span></h3>
+          <button class="btn" id="export-btn">⬇️ 导出名录 CSV</button>
+        </div>
+        <div id="manage-empty" class="empty small hidden">
+          <p>暂无记录，去拍照识别添加一条。</p>
+        </div>
+        <div id="manage-list" class="record-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

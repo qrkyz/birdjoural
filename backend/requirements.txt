@@ -1,0 +1,13 @@
+# Python 后端依赖（课程项目：观鸟手账）
+Flask>=3.0
+requests>=2.31
+
+# 本地 AI 识别（ChineseCLIP 零样本图文匹配）
+torch>=2.0
+transformers>=4.30
+Pillow>=9.0
+
+# 说明：
+# - 识别模型 OFA-Sys/chinese-clip-vit-base-patch16 首次需联网下载到本地缓存
+# - 模型不可用时自动回退到 mock 模式，功能不崩
+# - 无需任何外部 API key

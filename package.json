@@ -1,0 +1,40 @@
+{
+  "name": "birdjournal",
+  "version": "0.4.0",
+  "description": "观鸟手账 —— 拍照识别鸟种、记录观察、生成个人名录与分布统计",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.birdjournal.app",
+    "productName": "BirdJournal",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "dist/backend/birdjournal-backend",
+        "to": "backend"
+      }
+    ],
+    "directories": {
+      "output": "dist/installer"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Education",
+      "icon": "assets/icon.png"
+    }
+  },
+  "allowScripts": {
+    "electron@30.5.1": true
+  }
+}
